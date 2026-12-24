@@ -115,7 +115,9 @@ Then, inside the project (a git repository):
 
 **To update an installed project:** run `claude plugin marketplace update myrmion-ai-factory` and `claude plugin update myrmion@myrmion-ai-factory`, and restart Claude Code. On a working branch with no uncommitted changes, type `/myrmion:install`, review and commit the change, then type `/setup --upgrade`.
 
-The plugin only installs. The framework lives in your repository, so CI, cloud sessions and the rest of the team need no plugin. It follows the default branch: an update brings the latest merged framework.
+The plugin only installs, and it follows the default branch: an update brings the latest merged framework.
+
+**Every clone needs its own install today.** The gates, git hooks, skills and agents travel with your repository, so CI runs without the plugin. The `.gitignore` a project receives keeps the rest out of git: the commands, the templates, the root `CLAUDE.md` and `.claude/settings.json`. In a new clone, type `/myrmion:install` on a working branch to bring back the commands and the templates; it never writes `CLAUDE.md` or `.claude/settings.json`, which SETUP owns. A cloud session starts without any of them. Issue #285 (EVOL-153) puts all of it in the project's repository.
 
 ### From a clone — to work on the framework itself
 

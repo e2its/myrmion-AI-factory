@@ -22,7 +22,7 @@ python3 -I "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/skills/install/check.py"
 
 ## 2. Ask before replacing anything of theirs
 
-- **`own:` lines:** files of the person's that the sync would replace. List every one and wait for their word. Without it, stop.
+- **`own:` lines:** files of the person's that the sync would replace. List every one, say which ones git does not hold and so could not bring back (`git ls-files --error-unmatch <file>` fails), and wait for their word. Without it, stop.
 - **`own-spec:` line:** the project already has folders in `docs/spec`, where the framework keeps its specifications. Say so, and wait for their word. With it, add `--greenfield` to both commands below. Never add that flag for any other reason.
 
 ## 3. Show, then deliver

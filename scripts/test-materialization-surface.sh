@@ -305,7 +305,8 @@ want() {   # want <label> <dir> <exit> [<line prefix that must be there> | !<pre
   done
   if [ -z "$why" ]; then ok "check: $label"; else bad "check: $label — $why: $(head -5 <<< "$out")"; fi
 }
-(
+if ! (
+  set -e
   . scripts/git-test-env.sh
   commit() { git -C "$1" add -A && git -C "$1" commit -qm x; }
   mkdir -p "$W/new/.claude/commands" "$W/spec/docs/spec/mine" "$W/plain"
@@ -315,15 +316,46 @@ want() {   # want <label> <dir> <exit> [<line prefix that must be there> | !<pre
   cp -r "$P" "$W/work"; git -C "$W/work" switch -qc feature/X-1-update
   cp -r "$W/work" "$W/dirty"; echo x > "$W/dirty/x"
   cp -r "$W/work" "$W/newer"; sed -i 's/"framework_version": "[^"]*"/"framework_version": "999.0.0"/' "$W/newer/$MANIFEST"; commit "$W/newer"
-  # an update that brings a path the project already uses, ignored by git: the delivered manifest never named it
+  # an update that brings a path the project already uses: the delivered manifest never named it
   cp -r "$W/work" "$W/clash"; python3 -I - "$W/clash/$MANIFEST" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1])); del m["framework_core"]["commands/qa.md"]; json.dump(m, open(sys.argv[1], "w"))
 PY
   echo mine > "$W/clash/.claude/commands/qa.md"; echo x >> "$W/clash/.claude/commands/audit.md"; commit "$W/clash"
   cp -r "$W/work" "$W/broken"; echo '{' > "$W/broken/$MANIFEST"
-  cp -r "$W/work" "$W/ready"; mkdir -p "$W/ready/docs"; echo x > "$W/ready/docs/setup.md"; commit "$W/ready"
-) || bad "check: the fixtures could not be built"
+  cp -r "$W/work" "$W/ready"; mkdir -p "$W/ready/docs"; echo 'materialization_complete: true' > "$W/ready/docs/setup.md"; commit "$W/ready"
+  # 9.100.0 sorts above 10.x as text: only a comparison of numbers reads it as older
+  cp -r "$W/work" "$W/older"; sed -i 's/"framework_version": "[^"]*"/"framework_version": "9.100.0"/' "$W/older/$MANIFEST"; commit "$W/older"
+  # the delivered record of a framework before EVOL-136: no sha256, no delivery on the .claude/ entries
+  cp -r "$W/work" "$W/legacy"; python3 -I - "$W/legacy/$MANIFEST" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1]))
+for sec in ("framework_core", "templates", "agent_templates"):
+    for k, e in m[sec].items():
+        if isinstance(e, dict):
+            e.pop("sha256", None)
+            if sec == "framework_core" and k.startswith(("commands/", "skills/")):
+                e.pop("delivery", None)
+json.dump(m, open(sys.argv[1], "w"))
+PY
+  echo x >> "$W/legacy/.claude/commands/audit.md"; commit "$W/legacy"
+  # a clone of a set-up project: git carries the project's own manifest, never the delivered record (the shipped .gitignore)
+  cp -r "$W/ready" "$W/origin"; mkdir -p "$W/origin/docs/project_log"; echo '{"framework_version": "9.0.0"}' > "$W/origin/docs/project_log/governance_versions.json"
+  printf '.context/\n.claude/commands/\n' > "$W/origin/.gitignore"; echo x >> "$W/origin/scripts/gate.py"
+  git -C "$W/origin" rm -rq --cached .context .claude/commands; commit "$W/origin"
+  git clone -q "$W/origin" "$W/clone"
+  cp -r "$W/clone" "$W/clone-main"; git -C "$W/clone-main" switch -qc main
+  cp -r "$W/clone" "$W/clone-newer"; echo '{"framework_version": "999.0.0"}' > "$W/clone-newer/docs/project_log/governance_versions.json"; commit "$W/clone-newer"
+  cp -r "$W/clone" "$W/clone-own"; mkdir -p "$W/clone-own/.claude/commands"; echo mine > "$W/clone-own/.claude/commands/qa.md"
+  # a record left behind by a teammate's update: the project's own manifest is the newer proof
+  cp -r "$W/ready" "$W/stale"; mkdir -p "$W/stale/docs/project_log"; echo '{"framework_version": "999.0.0"}' > "$W/stale/docs/project_log/governance_versions.json"; commit "$W/stale"
+  cp -r "$W/work" "$W/greenfield"; mkdir -p "$W/greenfield/docs/spec/mine"; echo x > "$W/greenfield/docs/spec/mine/a"; commit "$W/greenfield"
+  cp -r "$W/work" "$W/trunk"; git -C "$W/trunk" switch -qc trunk
+  cp -r "$W/work" "$W/detached"; git -C "$W/detached" switch -q --detach
+  cp -r "$W/work" "$W/hidden"; git -C "$W/hidden" config status.showUntrackedFiles no; echo x > "$W/hidden/x"
+  mkdir -p "$W/same/.claude/commands"; git init -q -b main "$W/same"; cp .claude/commands/qa.md "$W/same/.claude/commands/qa.md"
+  mkdir -p "$W/gitbroken"; echo 'gitdir: /nonexistent' > "$W/gitbroken/.git"
+) >"$W/log" 2>&1; then bad "check: the fixtures could not be built: $(tail -3 "$W/log")"; fi
 want "no git repository stops"                                    "$W/plain"  1 "stop: no-git"
 want "the framework repository stops"                             .           1 "stop: framework-repository"
 want "a new project goes on and names the person's own file"      "$W/new"    0 "installed-version: none" "own: .claude/commands/setup.md" "next: init" "!stop:" "!own-spec:"
@@ -335,6 +367,21 @@ want "a project newer than the plugin stops"                      "$W/newer"  1 
 want "an update names the person's file at a new delivered path"  "$W/clash"  0 "own: .claude/commands/qa.md" "!own: .claude/commands/audit.md"
 want "an unreadable delivered manifest is a fault, never a go"    "$W/broken" 2 "fault:"
 want "a set-up project is sent to the upgrade"                    "$W/ready"  0 "next: upgrade"
+want "a project older than the plugin is updated"                 "$W/older"  0 "installed-version: 9.100.0" "!stop:" "!own"
+want "a record before EVOL-136 names no framework file as theirs" "$W/legacy" 0 "installed-version: [0-9]" "!stop:" "!own:"
+want "a clone is an installed project and goes on"                "$W/clone"  0 "installed-version: 9.0.0" "next: upgrade" "!stop:" "!own"
+want "a clone on main stops"                                      "$W/clone-main" 1 "stop: protected-branch"
+want "a clone newer than the plugin stops"                        "$W/clone-newer" 1 "stop: older-plugin"
+want "a clone names the file git does not hold, not the tracked"  "$W/clone-own" 0 "own: .claude/commands/qa.md" "!own: scripts/gate.py"
+want "a record older than the project's manifest never decides"   "$W/stale"  1 "installed-version: 999.0.0" "stop: older-plugin"
+want "an installed project with its own docs/spec is asked"       "$W/greenfield" 0 "own-spec: docs/spec" "!stop:"
+want "a branch outside the grammar stops"                         "$W/trunk"  1 "stop: unknown-branch"
+want "a detached HEAD stops"                                      "$W/detached" 1 "stop: detached-head"
+want "untracked files stop whatever the git configuration"        "$W/hidden" 1 "stop: uncommitted"
+want "an identical file is nobody's loss"                         "$W/same"   0 "installed-version: none" "!own:"
+want "a repository git cannot read is a fault, not a missing one" "$W/gitbroken" 2 "fault:" "!stop: no-git"
+OUT=$(cd "$W/work/scripts" && python3 -I "$CHECK" 2>&1)
+if grep -qx "target: $(cd "$W/work" && pwd -P)" <<< "$OUT"; then ok "check: from a subfolder, with no argument, the target is the project root"; else bad "check: the target is not the project root: $(head -3 <<< "$OUT")"; fi
 # the skill runs the check first and shows the dry run before it delivers
 ORDER=$(grep -oE 'check\.py"$|--dry-run$|--force$' .claude-plugin/skills/install/SKILL.md | tr '\n' ' ')
 if [ "$ORDER" = 'check.py" --dry-run --force ' ]; then ok "the skill checks, shows the dry run, then delivers"; else bad "the skill's commands are not check, dry run, deliver: $ORDER"; fi
