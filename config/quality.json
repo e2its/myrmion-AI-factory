@@ -355,6 +355,7 @@
     "runtime_surface": [
       ".context/templates/**",
       ".claude/**",
+      ".claude-plugin/**",
       "scripts/**",
       "config/**",
       "CLAUDE.md"
@@ -385,6 +386,7 @@
     "governed_paths": [
       ".context/templates/**",
       ".claude/**",
+      ".claude-plugin/**",
       "scripts/**",
       "config/**",
       "CLAUDE.md",
@@ -393,6 +395,7 @@
     "gate_inputs": [
       ".context/templates/**",
       ".claude/**",
+      ".claude-plugin/**",
       "config/**",
       "CLAUDE.md",
       ".github/workflows/**",
@@ -431,7 +434,8 @@
       ".claude/instructions/**",
       ".claude/skills/**",
       ".claude/commands/**",
-      ".claude/hooks/**"
+      ".claude/hooks/**",
+      ".claude-plugin/**"
     ]
   },
   "verification": {

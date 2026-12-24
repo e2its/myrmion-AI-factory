@@ -98,7 +98,28 @@ At setup the framework generates the project's **operational law** — `docs/con
 
 ## Installation
 
-The framework activates automatically when opening the repository with Claude Code. Claude reads `CLAUDE.md` from the root and registers slash commands from `.claude/commands/`.
+### In a project — the installer plugin
+
+This repository is its own plugin catalog. Its one plugin, `myrmion`, installs and updates the framework in the project you have open (EVOL-150). In Claude Code:
+
+```text
+/plugin marketplace add e2its/myrmion-AI-factory
+/plugin install myrmion@myrmion-ai-factory
+```
+
+Then, inside the project (a git repository):
+
+1. Type `/myrmion:install`. It shows what would change, then delivers the framework with `scripts/factory-sync.sh`. A file of your own at a path the framework delivers is replaced only if you say so.
+2. Restart Claude Code in the project, so its commands load.
+3. Type `/setup --init`.
+
+**To update an installed project:** run `claude plugin marketplace update myrmion-ai-factory` and `claude plugin update myrmion@myrmion-ai-factory`, and restart Claude Code. On a working branch with no uncommitted changes, type `/myrmion:install`, review and commit the change, then type `/setup --upgrade`.
+
+The plugin only installs. The framework lives in your repository, so CI, cloud sessions and the rest of the team need no plugin. It follows the default branch: an update brings the latest merged framework.
+
+### From a clone — to work on the framework itself
+
+The framework activates automatically when opening this repository with Claude Code. Claude reads `CLAUDE.md` from the root and registers slash commands from `.claude/commands/`.
 
 ```bash
 # 1. Clone the repository
@@ -194,7 +215,7 @@ docs/project_log/evolutions/           # ADR-EVOL-* and the release records
 
 1. Open Claude Code (CLI: `claude`, or via IDE extension).
 2. Type `/` — the 8 framework commands should appear (audit, setup, codesign, blueprint, implement, devops, qa, backlog).
-3. Type `/setup --init` to bootstrap a new project.
+3. In a new project, type `/setup --init` to bootstrap it.
 4. Claude reads `CLAUDE.md` automatically on every conversation (contains cross-cutting governance).
 
 ---

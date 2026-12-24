@@ -238,8 +238,60 @@ else
 fi
 echo ""
 
+echo "9. installer plugin (EVOL-150): one plugin, one skill, the one sync"
+PLUGIN=$(python3 -I - <<'PY'
+import json, re
+from pathlib import Path
+out = []
+try:
+    cat = json.loads(Path(".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+    man = json.loads(Path(".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+    listed = [(p.get("name"), p.get("source")) for p in cat["plugins"]]
+    if listed != [("myrmion", "./")]:
+        out.append(f"the catalog must list only the plugin myrmion at the repository root — found {listed}")
+    if man.get("name") != "myrmion":
+        out.append("plugin.json: the name is not myrmion — the catalog entry and the command prefix would differ")
+    if "version" in man or any("version" in p for p in cat["plugins"]):
+        out.append("a pinned plugin version — the commit identifies it; a pin nobody bumps stops updates silently")
+    extra = sorted(set(man) - {"name", "description", "author", "homepage", "repository", "license", "keywords", "skills"})
+    if extra:
+        out.append(f"plugin.json declares {extra} — the plugin installs the framework, it never carries its components")
+    root = Path(str(man.get("skills")))
+    found = sorted(p.relative_to(root).as_posix() for p in root.rglob("SKILL.md")) if man.get("skills") else []
+    if found != ["install/SKILL.md"]:
+        out.append(f"plugin.json skills must hold only install/SKILL.md — found {found}")
+    elif not re.search(r"^disable-model-invocation: true$", (root / "install/SKILL.md").read_text(encoding="utf-8"), re.M):
+        out.append("the install skill can be invoked by the model — only the person installs")
+except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+    out.append(f"the plugin manifests cannot be read: {type(e).__name__}: {e}")
+# directories the harness loads from a plugin root by default: one of these would ship framework components through the plugin
+out += [f"{d} at the repository root — a plugin loads it by default" for d in ("commands", "agents", "hooks", "skills", "output-styles", "bin", ".mcp.json", ".lsp.json") if Path(d).exists()]
+print("\n".join(out))
+PY
+) || PLUGIN="the plugin check could not run (python3)"
+if [ -z "$PLUGIN" ]; then
+  ok "the catalog lists only myrmion, unpinned, with the install skill and no framework component"
+else
+  while IFS= read -r m; do bad "$m"; done <<< "$PLUGIN"
+fi
+# what the plugin cache holds is the tree without .git: the sync from it lands the same bytes as from the repository
+W=$(mktemp -d)
+mkdir -p "$W/cache" "$W/from-repo" "$W/from-plugin"
+if tar -c --exclude=./.git --exclude=__pycache__ . | tar -x -C "$W/cache" \
+   && bash scripts/factory-sync.sh "$W/from-repo" --force >"$W/log" 2>&1 \
+   && bash "$W/cache/scripts/factory-sync.sh" "$W/from-plugin" --force >"$W/log" 2>&1 \
+   && [ -f "$W/from-plugin/.claude/commands/setup.md" ] \
+   && [ ! -e "$W/from-plugin/.claude-plugin" ] \
+   && diff -r "$W/from-repo" "$W/from-plugin" >"$W/log" 2>&1; then
+  ok "a sync from a plugin copy lands the same files as from the repository, and never the plugin itself"
+else
+  bad "the sync from a plugin copy fails or differs: $(tail -5 "$W/log" 2>/dev/null)"
+fi
+rm -rf "$W"
+echo ""
+
 if [ "$failures" -eq 0 ]; then
-  echo "T3: ok — materialization surface closed (8 assertion groups)."
+  echo "T3: ok — materialization surface closed (9 assertion groups)."
   exit 0
 else
   echo "T3: FAIL — $failures assertion(s) failed." >&2

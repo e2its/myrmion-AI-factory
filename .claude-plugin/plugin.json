@@ -1,0 +1,9 @@
+{
+  "name": "myrmion",
+  "description": "Installs or updates the Myrmion AI Factory in the current project",
+  "author": {
+    "name": "e2its"
+  },
+  "repository": "https://github.com/e2its/myrmion-AI-factory",
+  "skills": "./.claude-plugin/skills/"
+}
