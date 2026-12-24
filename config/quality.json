@@ -422,7 +422,7 @@
     "members": []
   },
   "documentation": {
-    "_doc": "The ONE definition of a documentation path (EVOL-051): root-anchored globs in `paths`, minus `exclusions` (code whatever the extension). Read by python3 scripts/gate.py documentation — the push-gate preflight's review-lane skip, the planning gate's exemption (planning.docs_exempt is retired) and the seal's classification. A workflow or a behavioural contract (.claude/{instructions,skills,commands,hooks}) is never documentation.",
+    "_doc": "The ONE definition of a documentation path (EVOL-051): root-anchored globs in `paths`, minus `exclusions` (code whatever the extension). Read by python3 scripts/gate.py documentation — the push-gate preflight's review-lane skip, the planning gate's exemption (planning.docs_exempt is retired) and the seal's classification. A workflow or a behavioural contract (.claude/{instructions,skills,commands,hooks}, .claude-plugin) is never documentation.",
     "paths": [
       "**/*.md",
       "docs/**",

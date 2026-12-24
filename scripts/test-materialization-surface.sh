@@ -253,6 +253,9 @@ try:
         out.append("plugin.json: the name is not myrmion — the catalog entry and the command prefix would differ")
     if "version" in man or any("version" in p for p in cat["plugins"]):
         out.append("a pinned plugin version — the commit identifies it; a pin nobody bumps stops updates silently")
+    entry = sorted({k for p in cat["plugins"] for k in p} - {"name", "source", "description", "version"})
+    if entry:
+        out.append(f"the catalog entry declares {entry} — an entry can carry components too")
     extra = sorted(set(man) - {"name", "description", "author", "homepage", "repository", "license", "keywords", "skills"})
     if extra:
         out.append(f"plugin.json declares {extra} — the plugin installs the framework, it never carries its components")
@@ -260,7 +263,7 @@ try:
     found = sorted(p.relative_to(root).as_posix() for p in root.rglob("SKILL.md")) if man.get("skills") else []
     if found != ["install/SKILL.md"]:
         out.append(f"plugin.json skills must hold only install/SKILL.md — found {found}")
-    elif not re.search(r"^disable-model-invocation: true$", (root / "install/SKILL.md").read_text(encoding="utf-8"), re.M):
+    elif not re.search(r"^disable-model-invocation: true$", (root / "install/SKILL.md").read_text(encoding="utf-8").split("---")[1], re.M):
         out.append("the install skill can be invoked by the model — only the person installs")
 except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
     out.append(f"the plugin manifests cannot be read: {type(e).__name__}: {e}")
@@ -277,9 +280,9 @@ fi
 # what the plugin cache holds is the tree without .git: the sync from it lands the same bytes as from the repository
 W=$(mktemp -d)
 mkdir -p "$W/cache" "$W/from-repo" "$W/from-plugin"
-if tar -c --exclude=./.git --exclude=__pycache__ . | tar -x -C "$W/cache" \
+if git ls-files -coz --exclude-standard | tar -c --null -T - | tar -x -C "$W/cache" \
    && bash scripts/factory-sync.sh "$W/from-repo" --force >"$W/log" 2>&1 \
-   && bash "$W/cache/scripts/factory-sync.sh" "$W/from-plugin" --force >"$W/log" 2>&1 \
+   && (cd "$W/from-plugin" && bash "$W/cache/scripts/factory-sync.sh" "$W/from-plugin" --force) >"$W/log" 2>&1 \
    && [ -f "$W/from-plugin/.claude/commands/setup.md" ] \
    && [ ! -e "$W/from-plugin/.claude-plugin" ] \
    && diff -r "$W/from-repo" "$W/from-plugin" >"$W/log" 2>&1; then
@@ -287,6 +290,60 @@ if tar -c --exclude=./.git --exclude=__pycache__ . | tar -x -C "$W/cache" \
 else
   bad "the sync from a plugin copy fails or differs: $(tail -5 "$W/log" 2>/dev/null)"
 fi
+
+# the target check, run from the plugin copy: every refusal and every question ADR-EVOL-150 promises, each on its own fixture
+CHECK="$W/cache/.claude-plugin/skills/install/check.py"
+want() {   # want <label> <dir> <exit> [<line prefix that must be there> | !<prefix that must not>]...
+  local label="$1" dir="$2" code="$3" out rc p why=""; shift 3
+  out=$(python3 -I "$CHECK" "$dir" 2>&1); rc=$?
+  [ "$rc" -eq "$code" ] || why="exit $rc, expected $code"
+  for p in "$@"; do
+    case "$p" in
+      !*) grep -q "^${p#!}" <<< "$out" && why="$why; unexpected \`${p#!}\`" ;;
+      *)  grep -q "^$p" <<< "$out" || why="$why; no \`$p\`" ;;
+    esac
+  done
+  if [ -z "$why" ]; then ok "check: $label"; else bad "check: $label — $why: $(head -5 <<< "$out")"; fi
+}
+(
+  . scripts/git-test-env.sh
+  commit() { git -C "$1" add -A && git -C "$1" commit -qm x; }
+  mkdir -p "$W/new/.claude/commands" "$W/spec/docs/spec/mine" "$W/plain"
+  git init -q -b main "$W/new"; echo mine > "$W/new/.claude/commands/setup.md"
+  git init -q -b main "$W/spec"
+  P="$W/from-plugin"; git init -q -b main "$P"; mkdir -p "$P/.claude-plugin"; echo '{}' > "$P/.claude-plugin/marketplace.json"; commit "$P"
+  cp -r "$P" "$W/work"; git -C "$W/work" switch -qc feature/X-1-update
+  cp -r "$W/work" "$W/dirty"; echo x > "$W/dirty/x"
+  cp -r "$W/work" "$W/newer"; sed -i 's/"framework_version": "[^"]*"/"framework_version": "999.0.0"/' "$W/newer/$MANIFEST"; commit "$W/newer"
+  # an update that brings a path the project already uses, ignored by git: the delivered manifest never named it
+  cp -r "$W/work" "$W/clash"; python3 -I - "$W/clash/$MANIFEST" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1])); del m["framework_core"]["commands/qa.md"]; json.dump(m, open(sys.argv[1], "w"))
+PY
+  echo mine > "$W/clash/.claude/commands/qa.md"; echo x >> "$W/clash/.claude/commands/audit.md"; commit "$W/clash"
+  cp -r "$W/work" "$W/broken"; echo '{' > "$W/broken/$MANIFEST"
+  cp -r "$W/work" "$W/ready"; mkdir -p "$W/ready/docs"; echo x > "$W/ready/docs/setup.md"; commit "$W/ready"
+) || bad "check: the fixtures could not be built"
+want "no git repository stops"                                    "$W/plain"  1 "stop: no-git"
+want "the framework repository stops"                             .           1 "stop: framework-repository"
+want "a new project goes on and names the person's own file"      "$W/new"    0 "installed-version: none" "own: .claude/commands/setup.md" "next: init" "!stop:" "!own-spec:"
+want "a new project with its own docs/spec is asked about it"     "$W/spec"   0 "own-spec: docs/spec" "!stop:" "!own:"
+want "an installed project on main stops, with its own catalog"   "$W/from-plugin" 1 "stop: protected-branch" "!stop: framework-repository"
+want "an installed project on a working branch goes on"           "$W/work"   0 "installed-version: [0-9]" "next: init" "!stop:" "!own"
+want "uncommitted changes stop"                                   "$W/dirty"  1 "stop: uncommitted" "!stop: protected-branch"
+want "a project newer than the plugin stops"                      "$W/newer"  1 "stop: older-plugin"
+want "an update names the person's file at a new delivered path"  "$W/clash"  0 "own: .claude/commands/qa.md" "!own: .claude/commands/audit.md"
+want "an unreadable delivered manifest is a fault, never a go"    "$W/broken" 2 "fault:"
+want "a set-up project is sent to the upgrade"                    "$W/ready"  0 "next: upgrade"
+# the skill runs the check first and shows the dry run before it delivers
+ORDER=$(grep -oE 'check\.py"$|--dry-run$|--force$' .claude-plugin/skills/install/SKILL.md | tr '\n' ' ')
+if [ "$ORDER" = 'check.py" --dry-run --force ' ]; then ok "the skill checks, shows the dry run, then delivers"; else bad "the skill's commands are not check, dry run, deliver: $ORDER"; fi
+if python3 -I - <<'PY'
+import json, sys
+q = json.load(open("config/quality.json")); g = ".claude-plugin/**"
+sys.exit(not all(g in l for l in (q["surface"]["runtime_surface"], q["planning"]["governed_paths"], q["planning"]["gate_inputs"], q["documentation"]["exclusions"])))
+PY
+then ok ".claude-plugin/** is governed, on the runtime surface, never documentation"; else bad ".claude-plugin/** is missing from one of the four lists of config/quality.json"; fi
 rm -rf "$W"
 echo ""
 

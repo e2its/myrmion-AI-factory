@@ -38,10 +38,13 @@ Owner's choice, verbatim: «el plugin instalador». Scope, verbatim: «solo incl
 
 - `.claude-plugin/` holds the catalog (`myrmion-ai-factory`), the manifest of its only plugin (`myrmion`) and the `install` skill. Only the person can invoke the skill.
 - **No `version` in the plugin manifest.** The harness then uses the commit SHA, so an update always arrives. A pinned version that someone forgets to bump stops updates silently, and would need its own parity gate. The sync prints the framework version.
-- The skill adds no delivery logic. It refuses outside a git repository, in the framework repository itself, on a protected branch of an installed project, and over uncommitted changes. It shows the dry run first. Files of the person's own at a delivered path are replaced only on their word.
+- The skill adds no delivery logic. A read-only check (`check.py`, beside it) decides, and `factory-sync.sh` delivers after a dry run.
+  - It refuses outside a git repository, in the framework repository itself, and, in an installed project, on a protected branch, over uncommitted changes, or when the project's framework is newer than the plugin.
+  - A file of the person's own at a delivered path, one no earlier delivery wrote, is replaced only on their word: on a first install and on an update alike.
+  - A project with its own folders in `docs/spec` is asked before the sync's `--greenfield` is used.
 - `.claude-plugin/**` is governed, on the runtime surface, and never documentation.
-- What lands in a project does not change. No SETUP question, no migration. The three plugin files never ship to a project.
-- `scripts/test-materialization-surface.sh` holds it: the catalog lists only `myrmion`, the plugin exposes no framework component, and a sync from a copy without `.git` lands the same bytes as the sync from the repository.
+- What lands in a project does not change. No SETUP question, no migration. The plugin files never ship to a project.
+- `scripts/test-materialization-surface.sh` holds it: the catalog lists only `myrmion`, the plugin exposes no framework component, a sync from a copy without `.git` lands the same bytes as the sync from the repository, and every refusal and question of the check holds on its own fixture.
 
 ## Honest limits
 

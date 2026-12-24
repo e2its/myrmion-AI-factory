@@ -2065,7 +2065,7 @@
       "owner": "framework"
     },
     "CLAUDE.md": {
-      "version": "14.44.1",
+      "version": "14.44.2",
       "path": "CLAUDE.md"
     },
     "skills/factory-governance-loading/SKILL.md": {
@@ -3637,7 +3637,13 @@
       "version": "1.0.0",
       "path": ".claude-plugin/skills/install/SKILL.md",
       "type": "plugin",
-      "role": "The install command (EVOL-150): checks the target, shows the dry run, runs factory-sync.sh. Meta-only."
+      "role": "The install command (EVOL-150): runs check.py, asks, shows the dry run, runs factory-sync.sh. Meta-only."
+    },
+    ".claude-plugin/skills/install/check.py": {
+      "version": "1.0.0",
+      "path": ".claude-plugin/skills/install/check.py",
+      "type": "plugin",
+      "role": "Read-only target check of the install command (EVOL-150): the refusals, the person's own files at delivered paths, the next step. Meta-only."
     }
   },
   "runtime_artefacts": {

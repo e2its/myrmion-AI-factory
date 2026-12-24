@@ -137,6 +137,7 @@ claude
 
 ```
 CLAUDE.md                              # root governance, always loaded
+.claude-plugin/                        # the installer plugin: catalog, manifest, /myrmion:install (EVOL-150)
 .claude/
 ├── commands/                          # 8 slash commands
 │   ├── audit.md · setup.md · codesign.md · blueprint.md
