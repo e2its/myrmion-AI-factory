@@ -41,6 +41,8 @@ Report the final counts, every warning (`!`), and by name every file it says to 
 
 ## 4. Say what comes next
 
+An update can replace a committed file without an `own:` line, when no current record says who wrote it, as in a new clone. Tell the person to look in the diff for a file of their own; git can restore it.
+
 - **`next: init`:** restart Claude Code in the project so its commands load, then type `/setup --init`.
 - **`next: upgrade`:** review and commit the change, then type `/setup --upgrade`.
 

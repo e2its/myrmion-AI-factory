@@ -109,7 +109,7 @@ This repository is its own plugin catalog. Its one plugin, `myrmion`, installs a
 
 Then, inside the project (a git repository):
 
-1. Type `/myrmion:install`. It shows what would change, then delivers the framework with `scripts/factory-sync.sh`. A file of your own at a path the framework delivers is replaced only if you say so.
+1. Type `/myrmion:install`. It shows what would change, then delivers the framework with `scripts/factory-sync.sh`. A file of your own at a path the framework delivers is replaced only if you say so. The one exception is a file git already holds in a project whose record of the last delivery is missing or old, such as a new clone: it is replaced without asking, shows in the diff, and git can restore it.
 2. Restart Claude Code in the project, so its commands load.
 3. Type `/setup --init`.
 
@@ -117,7 +117,7 @@ Then, inside the project (a git repository):
 
 The plugin only installs, and it follows the default branch: an update brings the latest merged framework.
 
-**Every clone needs its own install today.** The gates, git hooks, skills and agents travel with your repository, so CI runs without the plugin. The `.gitignore` a project receives keeps the rest out of git: the commands, the templates, the root `CLAUDE.md` and `.claude/settings.json`. In a new clone, type `/myrmion:install` on a working branch to bring back the commands and the templates. It also updates the framework files your repository tracks when the plugin is newer, so review the diff. It never writes `CLAUDE.md` or `.claude/settings.json`, which SETUP owns: without them the hooks that block a wrong write are not active in that clone. A cloud session starts without any of them. Issue #285 (EVOL-153) puts all of it in the project's repository.
+**Every clone needs its own install today.** The gates, git hooks, skills and agents travel with your repository, so CI runs without the plugin. The `.gitignore` a project receives keeps the rest out of git: the commands, the templates, the root `CLAUDE.md` and `.claude/settings.json`. In a new clone, type `/myrmion:install` on a working branch to bring back the commands and the templates. It also brings the framework files your repository tracks to the plugin's version, local edits to them included, so review the diff. It never writes `CLAUDE.md` or `.claude/settings.json`, which SETUP owns: without them the hooks that block a wrong write are not active in that clone. A cloud session starts without any of them. Issue #285 (EVOL-153) puts all of it in the project's repository.
 
 ### From a clone — to work on the framework itself
 

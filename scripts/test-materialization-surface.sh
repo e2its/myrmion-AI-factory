@@ -374,6 +374,10 @@ PY
   cp -r "$W/work" "$W/half"; mkdir -p "$W/half/docs/spec/mine"; printf -- '---\nmaterialization_complete: false\n---\nmaterialization_complete: true\n' > "$W/half/docs/setup.md"; echo x > "$W/half/docs/spec/mine/a"; commit "$W/half"
   # a set-up project from before the project's own manifest: docs/setup.md alone says it is installed
   git init -q -b main "$W/unversioned"; mkdir -p "$W/unversioned/docs"; cp "$W/ready/docs/setup.md" "$W/unversioned/docs/"; commit "$W/unversioned"
+  # the shipped setup.md with its nested, commented frontmatter, where only the flag is added
+  cp -r "$W/work" "$W/shipped"; mkdir -p "$W/shipped/docs"; sed '1a materialization_complete: true' .context/templates/setup/setup/setup_master_template.md > "$W/shipped/docs/setup.md"; commit "$W/shipped"
+  cp -r "$W/work" "$W/bodyflag"; mkdir -p "$W/bodyflag/docs"; { cat .context/templates/setup/setup/setup_master_template.md; printf '\nmaterialization_complete: true\n'; } > "$W/bodyflag/docs/setup.md"; commit "$W/bodyflag"
+  cp -r "$W/clone" "$W/lost-nospec"; rm "$W/lost-nospec/docs/setup.md"; commit "$W/lost-nospec"
   cp -r "$W/clone" "$W/lost"; rm "$W/lost/docs/setup.md"; mkdir -p "$W/lost/docs/spec/F-1"; echo x > "$W/lost/docs/spec/F-1/a"; commit "$W/lost"
 ) >"$W/log" 2>&1
 [ $? -eq 0 ] || bad "check: the fixtures could not be built: $(tail -3 "$W/log")"
@@ -408,6 +412,11 @@ want "a first install names tracked files, and what git lacks"    "$W/held"   0 
 want "an unfinished set-up is not an upgrade, nor asked for specs" "$W/half"  0 "next: init" "!own-spec:" "!stop:"
 want "a set-up project with no version still refuses main"        "$W/unversioned" 1 "installed-version: unknown" "next: upgrade" "stop: protected-branch"
 want "a set-up project that lost docs/setup.md stops"             "$W/lost"   1 "stop: setup-lost" "!own-spec:"
+want "a set-up project that lost docs/setup.md stops, specs or not" "$W/lost-nospec" 1 "stop: setup-lost"
+want "the shipped docs/setup.md is read"                          "$W/shipped" 0 "next: upgrade" "!fault:"
+# -S hides site-packages, so PyYAML is missing as on a machine that never installed it
+if grep -q '^next: upgrade' <<< "$(python3 -I -S "$CHECK" "$W/shipped" 2>&1)"; then ok "check: the shipped docs/setup.md is read without PyYAML"; else bad "check: without PyYAML the shipped docs/setup.md is not read"; fi
+want "the flag is read where SETUP wrote it, frontmatter or body" "$W/bodyflag" 0 "next: upgrade" "!stop:"
 OUT=$(cd "$W/work/scripts" && python3 -I "$CHECK" 2>&1)
 if grep -qx "target: $(cd "$W/work" && pwd -P)" <<< "$OUT"; then ok "check: from a subfolder, with no argument, the target is the project root"; else bad "check: the target is not the project root: $(head -3 <<< "$OUT")"; fi
 # the skill runs the check first and shows the dry run before it delivers

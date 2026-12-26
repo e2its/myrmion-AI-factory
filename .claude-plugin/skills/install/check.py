@@ -10,6 +10,7 @@ Exit codes: 0 go on (ask first when an `own:` or `own-spec:` line is there) · 1
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -34,7 +35,6 @@ def read(p: Path) -> dict | None:
 def main() -> int:
     sys.path.insert(0, str(ROOT / "scripts"))
     from gates import branch, manifest
-    from gates.common import read_frontmatter
 
     try:
         target = Path(git(Path(sys.argv[1] if len(sys.argv) > 1 else "."), "rev-parse", "--show-toplevel").rstrip("\n"))
@@ -52,7 +52,9 @@ def main() -> int:
     record, project = read(target / manifest.DELIVERED), read(target / PROJECT)
     found = [m["framework_version"] for m in (record, project) if m is not None]
     setup = target / "docs/setup.md"
-    complete = setup.is_file() and read_frontmatter(setup).get("materialization_complete") is True
+    # the first line that declares it, read as text: the shipped setup.md is full YAML and PyYAML may be missing here
+    flag = re.search(r"^materialization_complete:[ \t]*(\w+)", setup.read_text(encoding="utf-8", errors="replace"), re.M) if setup.is_file() else None
+    complete = flag is not None and flag[1].lower() == "true"
     installed = max(found, key=manifest._semver) if found else None
     print(f"installed-version: {installed or ('unknown' if complete else 'none')}")
     print(f"next: {'upgrade' if complete else 'init'}")
@@ -70,10 +72,10 @@ def main() -> int:
             elif info["class"] == "unknown":
                 stops.append(f"unknown-branch — `{info['branch']}` is no working branch the framework knows; move to one such as `chore/framework-update`")
     spec = target / "docs/spec"
-    if not setup.is_file() and spec.is_dir() and any(d.is_dir() for d in spec.iterdir()):
+    if not setup.is_file():
         if project is not None:
             stops.append("setup-lost — the project was set up and docs/setup.md is missing; bring it back from git first")
-        else:
+        elif spec.is_dir() and any(d.is_dir() for d in spec.iterdir()):
             print("own-spec: docs/spec")            # factory-sync refuses it without --greenfield
 
     before = set()
