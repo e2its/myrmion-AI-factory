@@ -104,7 +104,7 @@ Result: no candidate replaces the inventory; Sourcebot is the only one that woul
 - Hosted code-search products (Sourcebot, Sourcegraph) solve cross-repository *code* search with a server.
 - Cross-repository *reuse of planned and built components* has no off-the-shelf equivalent. Reading each repository's own record at a pin is the pattern the framework already uses for external sources (`gate.py documents`, #153 RDR-1a).
 
-**Revisit trigger:** a measured run in an adopting project (#186) shows duplicates that the inventory misses and code search would catch. Then option 4 is next, after a recall bake-off on a planted duplicate (Honest limits).
+**Revisit trigger:** a report from an adopting project, made with the comparison of #186, shows duplicates that the inventory misses and code search would catch. Then option 4 is next, after a recall bake-off on a planted duplicate (Honest limits).
 
 **Follow-up:** #251 (EVOL-139).
 

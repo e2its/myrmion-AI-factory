@@ -4,10 +4,12 @@
 Usage: python3 -I check.py [DIR]   (default: the current directory; the target is its git root)
 Prints one `key: value` line per fact; `stop:` names each reason not to go on, `own:` each file of the person's the sync would
 replace: a delivered path that exists, differs from what would land, and that no earlier delivery wrote, with
-`(git cannot restore it)` when its bytes are not committed. Without a current delivered record (a clone, or one that pulled a
-teammate's update) nothing says who wrote a tracked file the sync would replace: `unproven:` names each one.
+`(git cannot restore it)` when its bytes are not committed. In an installed project without a current delivered record (a
+clone, or one that pulled a teammate's update) nothing says who wrote a tracked file the sync would replace: `unproven:` names each one.
 Exit codes: 0 go on (ask first when an `own:`, `unproven:` or `own-spec:` line is there) · 1 stop · 2 the check could not judge.
 """
+from __future__ import annotations   # an older Python must reach the fault exit, not die while loading
+
 import json
 import os
 import re

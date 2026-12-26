@@ -53,7 +53,7 @@ Owner's words, verbatim: «otra opcion es sacar lo que necesites de .context de 
   - It refuses outside a git repository, in the framework repository itself, and, in an installed project, on a protected branch, on a branch outside the grammar or a detached HEAD, over uncommitted changes, when `docs/setup.md` was lost, or when the project's framework is newer than the plugin.
   - A file of the person's own at a delivered path, one no earlier delivery wrote, is replaced only on their word: on a first install and on an update alike. The check marks the ones git cannot restore.
   - "Installed" is read from the delivered record or from the project's own manifest (`docs/project_log/governance_versions.json`), whichever names the higher version. Only the second reaches a clone.
-  - Without a current record nothing says who wrote a tracked file. The check names each one the sync would replace on its own line (`unproven:`), and the skill asks once for all of them. No file is replaced without the person's word.
+  - In an installed project without a current record, nothing says who wrote a tracked file. The check names each one the sync would replace on its own line (`unproven:`), and the skill asks once for all of them. No file is replaced without the person's word.
   - A project with its own folders in `docs/spec` is asked before the sync's `--greenfield` is used.
 - `.claude-plugin/**` is governed, on the runtime surface, and never documentation.
 - What lands in a project does not change. No SETUP question, no migration. The plugin files never ship to a project.

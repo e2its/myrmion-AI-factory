@@ -358,6 +358,20 @@ PY
   # an old record and the project's newer manifest: a teammate's update was pulled. The record still proves what it delivered
   cp -r "$W/clone" "$W/pulled"; mkdir -p "$W/pulled/.context/templates/setup" "$W/pulled/.claude/commands"
   sed 's/"framework_version": "[^"]*"/"framework_version": "9.100.0"/' "$W/clash/$MANIFEST" > "$W/pulled/$MANIFEST"
+  # scripts/gate.py is committed, differs, and this record does not name it: nothing proves who wrote it
+  python3 -I - "$W/pulled/$MANIFEST" <<'PY'
+import json, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, "scripts")
+from gates import manifest
+m = json.load(open(sys.argv[1]))
+for sec in manifest.SECTIONS:
+    for k, e in list(manifest._entries(m, sec)):
+        if "scripts/gate.py" in manifest.delivered({**{s: {} for s in manifest.SECTIONS}, sec: {k: e}}):
+            del m[sec][k]
+assert "scripts/gate.py" not in manifest.delivered(m)
+json.dump(m, open(sys.argv[1], "w"))
+PY
   echo '{"framework_version": "10.0.0"}' > "$W/pulled/docs/project_log/governance_versions.json"; commit "$W/pulled"
   echo old > "$W/pulled/.claude/commands/audit.md"; echo mine > "$W/pulled/.claude/commands/qa.md"
   # the reverse: a record newer than the plugin beside an older project manifest
@@ -392,7 +406,7 @@ want "a project newer than the plugin stops"                      "$W/newer"  1 
 want "an update names the person's file at a new delivered path"  "$W/clash"  0 "own: .claude/commands/qa.md" "!own: .claude/commands/audit.md"
 want "an unreadable delivered manifest is a fault, never a go"    "$W/broken" 2 "fault:"
 want "a set-up project is sent to the upgrade"                    "$W/ready"  0 "next: upgrade"
-want "a project older than the plugin is updated"                 "$W/older"  0 "installed-version: 9.100.0" "!stop:" "!own" "!unproven:"
+want "a project older than the plugin is updated"                 "$W/older"  0 "installed-version: 9.100.0" "!stop:" "!own"
 want "a record before EVOL-136 names no framework file as theirs" "$W/legacy" 0 "installed-version: [0-9]" "!stop:" "!own:"
 want "a clone is an installed project and goes on"                "$W/clone"  0 "installed-version: 9.0.0" "next: upgrade" "unproven: scripts/gate.py$" "!stop:" "!own"
 want "a clone on main stops"                                      "$W/clone-main" 1 "stop: protected-branch"
@@ -405,7 +419,7 @@ want "a detached HEAD stops"                                      "$W/detached" 
 want "untracked files stop whatever the git configuration"        "$W/hidden" 1 "stop: uncommitted"
 want "an identical file is nobody's loss"                         "$W/same"   0 "installed-version: none" "!own:"
 want "a repository git cannot read is a fault, not a missing one" "$W/gitbroken" 2 "fault:" "!stop: no-git"
-want "an old record still proves what it delivered, and no more"   "$W/pulled" 0 "installed-version: 10.0.0" "own: .claude/commands/qa.md" "!own: .claude/commands/audit.md" "!stop:"
+want "an old record still proves what it delivered, and no more"   "$W/pulled" 0 "installed-version: 10.0.0" "own: .claude/commands/qa.md" "!own: .claude/commands/audit.md" "unproven: scripts/gate.py$" "!own: scripts/gate.py" "!stop:"
 want "a record newer than the project's manifest decides"         "$W/ahead"  1 "installed-version: 999.0.0" "stop: older-plugin"
 want "a current record proves only what it says it delivered"     "$W/undelivered" 0 "own: .claude/commands/qa.md"
 want "a first install names tracked files, and what git lacks"    "$W/held"   0 "own: .claude/commands/qa.md$" "own: .claude/commands/audit.md (git cannot restore it)$"

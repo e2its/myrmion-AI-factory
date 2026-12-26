@@ -26,7 +26,7 @@ Spike for issue #140 (epic #112, Wave 5, destination S). Verified on `feature/EV
 
 **Lock-step never crosses the boundary.** It is META-ONLY and self-guards to a no-op outside the framework repo (`scripts/check-lockstep-pairs.sh:5-10, 43-46`); 17 pairs, all meta↔template (`config/coherence-context.json` `audit.lock_step_pairs`). Downstream, two manifests already coexist: the delivered framework manifest (`.context/templates/setup/governance_versions.json`) and the project snapshot (`docs/project_log/governance_versions.json`, `factory-sync.sh:135-136`; `profile.py:82`). Universal laws are parsed from root `CLAUDE.md` (`scripts/gates/corpus.py:58-59,140-143`).
 
-**Neighbours, not re-decided here:** #159 (EVOL-102) owns the question registry, the answer home (`docs/setup.md` frontmatter), the generic upgrade question (phase 2, shipped v8.17.0) and `--reconfigure` (phase 3, ships with #148). #139 (team mode) owns multi-author state. #186 owns before/after measurement in an adopting project.
+**Neighbours, not re-decided here:** #159 (EVOL-102) owns the question registry, the answer home (`docs/setup.md` frontmatter), the generic upgrade question (phase 2, shipped v8.17.0) and `--reconfigure` (phase 3, ships with #148). #139 (team mode) owns multi-author state. #186 owns the before/after comparison, proven on fixtures (amended 2026-12-26).
 
 ## Questions
 
