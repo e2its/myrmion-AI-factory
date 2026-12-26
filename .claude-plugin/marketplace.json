@@ -1,0 +1,14 @@
+{
+  "name": "myrmion-ai-factory",
+  "description": "Myrmion AI Factory — the governed SDLC framework for Claude Code",
+  "owner": {
+    "name": "e2its"
+  },
+  "plugins": [
+    {
+      "name": "myrmion",
+      "source": "./",
+      "description": "Installs or updates the Myrmion AI Factory in the current project"
+    }
+  ]
+}

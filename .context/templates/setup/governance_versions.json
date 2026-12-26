@@ -1,9 +1,9 @@
 {
   "$schema": "governance_versions_v2",
   "manifest_version": "2.0.0",
-  "framework_version": "10.18.2",
+  "framework_version": "10.19.0",
   "delivery_mode": "development",
-  "last_updated": "2026-11-21",
+  "last_updated": "2026-12-24",
   "governance_features": {
     "iterations_array_v1": "1.0.0"
   },
@@ -1881,7 +1881,7 @@
     "_description": "Framework-internal files (agents, orchestration, utilities). NOT materialized to projects — used directly by the LLM. Tracked for upgrade auditing; their history lives in version control (EVOL-118).",
     "_architecture": "Claude Code (v1.0.0) — Single agent with slash commands. Command definitions in .claude/commands/, detailed instructions in .claude/instructions/, cross-cutting protocols as Skills in .claude/skills/. Materialized rules as .instructions.md in .claude/rules/.",
     "README.md": {
-      "version": "2.34.0",
+      "version": "2.35.0",
       "path": "README.md"
     },
     "commands/audit.md": {
@@ -2065,7 +2065,7 @@
       "owner": "framework"
     },
     "CLAUDE.md": {
-      "version": "14.44.1",
+      "version": "14.44.2",
       "path": "CLAUDE.md"
     },
     "skills/factory-governance-loading/SKILL.md": {
@@ -2751,13 +2751,13 @@
       "path": ".github/workflows/lockstep-check.yml"
     },
     "config/quality.json": {
-      "version": "1.23.0",
+      "version": "1.24.0",
       "type": "config",
       "role": "Meta repo quality config (EVOL-040): complexity disabled (markdown+small-validators repo), code_review defaults (Block 20 dogfooding), security_scan resolved concrete — gitleaks is the meta-ratified scanner consumed by scripts/security-scan.sh --secrets and the pre-push hook delegation.",
       "path": "config/quality.json"
     },
     "scripts/test-materialization-surface.sh": {
-      "version": "1.5.1",
+      "version": "1.6.0",
       "type": "script",
       "role": "T3 delivery-surface test (EVOL-040, north-star check). SETUP --generate is LLM-driven and unscriptable in CI — this statically verifies the AGNOSTIC delivery surface instead: workflow→script closure, template-CLAUDE.md ref resolution via the delivery map, placeholder resolvability against materialization rules, template-side hooks invariant, delivery-field closure. Wired into governance-check.yml T2 loop.",
       "path": "scripts/test-materialization-surface.sh"
@@ -3620,6 +3620,30 @@
       "type": "utility",
       "owner": "framework",
       "path": "scripts/fixtures/synthetic-answers/siblings.json"
+    },
+    ".claude-plugin/marketplace.json": {
+      "version": "1.0.0",
+      "path": ".claude-plugin/marketplace.json",
+      "type": "plugin",
+      "role": "Plugin catalog of this repository (EVOL-150): lists only `myrmion`. Meta-only."
+    },
+    ".claude-plugin/plugin.json": {
+      "version": "1.0.0",
+      "path": ".claude-plugin/plugin.json",
+      "type": "plugin",
+      "role": "Manifest of the installer plugin (EVOL-150): one skill, no framework component, no pinned version. Meta-only."
+    },
+    ".claude-plugin/skills/install/SKILL.md": {
+      "version": "1.0.0",
+      "path": ".claude-plugin/skills/install/SKILL.md",
+      "type": "plugin",
+      "role": "The install command (EVOL-150): runs check.py, asks, shows the dry run, runs factory-sync.sh. Meta-only."
+    },
+    ".claude-plugin/skills/install/check.py": {
+      "version": "1.0.0",
+      "path": ".claude-plugin/skills/install/check.py",
+      "type": "plugin",
+      "role": "Read-only target check of the install command (EVOL-150): the refusals, the person's own files at delivered paths, the next step. Meta-only."
     }
   },
   "runtime_artefacts": {
