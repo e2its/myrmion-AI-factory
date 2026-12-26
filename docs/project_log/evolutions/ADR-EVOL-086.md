@@ -82,7 +82,7 @@ Ninguna forma de empaquetar arregla por sí sola los archivos con dos dueños. L
 | 4 | Package (pip/npm) for the gate kit, copy for agent files | hashed pins | two channels; a publishing pipeline; mixed files unsolved | — | private registry per client; Python packaging in non-Python stacks |
 | 5 | git submodule / subtree of a framework dist tree | commit pinned by gitlink | a dist build; `submodules:` on 7 CI templates; discovery paths force option 3's shape | — | forgotten `submodule update`; subtree drags history |
 
-**Recommendation: option 1.** Main tradeoff: the framework is still copied into each repository, in exchange for no rename, no second channel and no onboarding change. Surviving risk: two seam files (`settings.json`, `config/quality.json`) stay two-owner — mechanical and add-only, but not pure project files. Revisit trigger: #186's measurement shows upgrade cost that comes from copy volume, not from ownership. Then option 3 is the next candidate; the split built here is its prerequisite.
+**Recommendation: option 1.** Main tradeoff: the framework is still copied into each repository, in exchange for no rename, no second channel and no onboarding change. Surviving risk: two seam files (`settings.json`, `config/quality.json`) stay two-owner — mechanical and add-only, but not pure project files. Revisit trigger: a project's report shows upgrade cost that comes from copy volume, not from ownership. Then option 3 is the next candidate; the split built here is its prerequisite.
 
 ## Decision (evidence)
 
@@ -100,7 +100,7 @@ Ninguna forma de empaquetar arregla por sí sola los archivos con dos dueños. L
 - Claude Code loads `CLAUDE.md` and `.claude/rules/` only from the project, never from a plugin ([plugins-reference](https://code.claude.com/docs/en/plugins-reference), [memory](https://code.claude.com/docs/en/memory)).
 - So a project's instruction layer stays in the repository under every option. Separating owners inside the repository is the shape the platform expects.
 
-**Revisit trigger** (unchanged): #186's measurement shows that the upgrade cost comes from copy volume, not ownership. Then option 3 is next, and F1 is its prerequisite.
+**Revisit trigger** (source amended 2026-12-26: #186 proves the comparison on fixtures and no longer produces a project's figures): a project's own before/after report shows that the upgrade cost comes from copy volume, not ownership. Then option 3 is next, and F1 is its prerequisite.
 
 ## Consequences
 
@@ -179,6 +179,6 @@ Ninguna forma de empaquetar arregla por sí sola los archivos con dos dueños. L
 - No plugin prototype was built or loaded. Plugin facts come from the docs pages cited, read on 2026-11-19.
 - ❓ unverified — external: there is no documented way for a project to disable one hook, skill or agent of an enabled plugin (only plugin-level `enabledPlugins`). This is inferred from the absence of such a mechanism in the pages read.
 - ❓ unverified — external: a git submodule checked out under `.claude/skills/<name>/` loads as a skills-dir plugin. The docs speak of a directory; submodules are not mentioned.
-- The sizes (≈360 files, ≈7.5 MB) are this repository's trees, not a downstream measurement. The upgrade-cost trigger depends on #186.
+- The sizes (≈360 files, ≈7.5 MB) are this repository's trees, not a downstream measurement. The upgrade-cost trigger depends on a project's own report.
 - The rename blast radius (141 refs, 25 files) is a grep count, not a full audit.
 - Whether the banner hash and `corpus.py` should read the imported file or its rendered sum is left to F2.

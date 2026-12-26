@@ -53,7 +53,7 @@ Owner's words, verbatim: «otra opcion es sacar lo que necesites de .context de 
   - It refuses outside a git repository, in the framework repository itself, and, in an installed project, on a protected branch, on a branch outside the grammar or a detached HEAD, over uncommitted changes, when `docs/setup.md` was lost, or when the project's framework is newer than the plugin.
   - A file of the person's own at a delivered path, one no earlier delivery wrote, is replaced only on their word: on a first install and on an update alike. The check marks the ones git cannot restore.
   - "Installed" is read from the delivered record or from the project's own manifest (`docs/project_log/governance_versions.json`), whichever names the higher version. Only the second reaches a clone.
-  - Without a current record nothing says who wrote a file. The check then names only the differing files git does not hold, and that no older record names. This is the one exception to the question above: a tracked file is replaced without it, and shows in the diff the person reviews.
+  - Without a current record nothing says who wrote a tracked file. The check names each one the sync would replace on its own line (`unproven:`), and the skill asks once for all of them. No file is replaced without the person's word.
   - A project with its own folders in `docs/spec` is asked before the sync's `--greenfield` is used.
 - `.claude-plugin/**` is governed, on the runtime surface, and never documentation.
 - What lands in a project does not change. No SETUP question, no migration. The plugin files never ship to a project.
@@ -61,6 +61,6 @@ Owner's words, verbatim: «otra opcion es sacar lo que necesites de .context de 
 
 ## Honest limits
 
-- The copy in each project, and the size of an update's pull request, are unchanged. ADR-EVOL-086's revisit trigger (#186) still stands.
+- The copy in each project, and the size of an update's pull request, are unchanged. ADR-EVOL-086's revisit trigger is now a report from a project that ran the comparison of #186: this repository cannot produce that figure.
 - Until EVOL-153, each clone of a project needs its own install, and the install does not write the root `CLAUDE.md` or `.claude/settings.json`.
 - The plugin follows the default branch: a person who updates gets the latest merge, not a tagged release they chose.

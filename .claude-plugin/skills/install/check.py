@@ -5,8 +5,8 @@ Usage: python3 -I check.py [DIR]   (default: the current directory; the target i
 Prints one `key: value` line per fact; `stop:` names each reason not to go on, `own:` each file of the person's the sync would
 replace: a delivered path that exists, differs from what would land, and that no earlier delivery wrote, with
 `(git cannot restore it)` when its bytes are not committed. Without a current delivered record (a clone, or one that pulled a
-teammate's update) nothing says who wrote a tracked file: git keeps those, and `own:` names only the ones it does not hold.
-Exit codes: 0 go on (ask first when an `own:` or `own-spec:` line is there) · 1 stop · 2 the check could not judge.
+teammate's update) nothing says who wrote a tracked file the sync would replace: `unproven:` names each one.
+Exit codes: 0 go on (ask first when an `own:`, `unproven:` or `own-spec:` line is there) · 1 stop · 2 the check could not judge.
 """
 import json
 import os
@@ -78,17 +78,20 @@ def main() -> int:
         elif spec.is_dir() and any(d.is_dir() for d in spec.iterdir()):
             print("own-spec: docs/spec")            # factory-sync refuses it without --greenfield
 
-    before = set()
+    before, tracked = set(), set()
     if record is not None:
         before = set(manifest.delivered(record))
         if not any("sha256" in e for sec in manifest.SECTIONS for _, e in manifest._entries(record, sec)):
             # a record before EVOL-136 marks no delivery on what it did deliver
             before |= {manifest.core_file(k, e) for k, e in manifest._entries(record, "framework_core")}
     if (installed or complete) and (record is None or record["framework_version"] != installed):
-        before |= set(git(target, "ls-files", "-z").split("\0"))
+        tracked = set(git(target, "ls-files", "-z").split("\0"))
     for landed, r in sorted(manifest.delivered(ours).items()):
         dst = target / landed
         if landed not in before and dst.is_file() and dst.read_bytes() != (ROOT / r["source"]).read_bytes():
+            if landed in tracked:
+                print(f"unproven: {landed}")     # committed: `uncommitted` stops above when git lacks its bytes
+                continue
             lost = git(target, "status", "--porcelain", "--ignored", "--untracked-files=all", "--", landed).strip()
             print(f"own: {landed}{' (git cannot restore it)' if lost else ''}")
     for s in stops:

@@ -109,7 +109,7 @@ This repository is its own plugin catalog. Its one plugin, `myrmion`, installs a
 
 Then, inside the project (a git repository):
 
-1. Type `/myrmion:install`. It shows what would change, then delivers the framework with `scripts/factory-sync.sh`. A file of your own at a path the framework delivers is replaced only if you say so. The one exception is a file git already holds in a project whose record of the last delivery is missing or old, such as a new clone: it is replaced without asking, shows in the diff, and git can restore it.
+1. Type `/myrmion:install`. It shows what would change, then delivers the framework with `scripts/factory-sync.sh`. A file of your own at a path the framework delivers is replaced only if you say so. In a new clone nothing proves who wrote a committed file, so it asks about those too.
 2. Restart Claude Code in the project, so its commands load.
 3. Type `/setup --init`.
 
