@@ -50,10 +50,10 @@ Owner's words, verbatim: «otra opcion es sacar lo que necesites de .context de 
 - `.claude-plugin/` holds the catalog (`myrmion-ai-factory`), the manifest of its only plugin (`myrmion`) and the `install` skill. Only the person can invoke the skill.
 - **No `version` in the plugin manifest.** The harness then uses the commit SHA, so an update always arrives. A pinned version that someone forgets to bump stops updates silently, and would need its own parity gate. The sync prints the framework version.
 - The skill adds no delivery logic. A read-only check (`check.py`, beside it) decides, and `factory-sync.sh` delivers after a dry run.
-  - It refuses outside a git repository, in the framework repository itself, and, in an installed project, on a protected branch, on a branch outside the grammar or a detached HEAD, over uncommitted changes, or when the project's framework is newer than the plugin.
-  - A file of the person's own at a delivered path, one no earlier delivery wrote, is replaced only on their word: on a first install and on an update alike.
+  - It refuses outside a git repository, in the framework repository itself, and, in an installed project, on a protected branch, on a branch outside the grammar or a detached HEAD, over uncommitted changes, when `docs/setup.md` was lost, or when the project's framework is newer than the plugin.
+  - A file of the person's own at a delivered path, one no earlier delivery wrote, is replaced only on their word: on a first install and on an update alike. The check marks the ones git cannot restore.
   - "Installed" is read from the delivered record or from the project's own manifest (`docs/project_log/governance_versions.json`), whichever names the higher version. Only the second reaches a clone.
-  - Without a current record nothing says who wrote a file. The check then names the differing files git does not hold. A tracked file the sync replaces shows in the diff the person reviews.
+  - Without a current record nothing says who wrote a file. The check then names only the differing files git does not hold, and that no older record names. This is the one exception to the question above: a tracked file is replaced without it, and shows in the diff the person reviews.
   - A project with its own folders in `docs/spec` is asked before the sync's `--greenfield` is used.
 - `.claude-plugin/**` is governed, on the runtime surface, and never documentation.
 - What lands in a project does not change. No SETUP question, no migration. The plugin files never ship to a project.

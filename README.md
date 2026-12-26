@@ -117,7 +117,7 @@ Then, inside the project (a git repository):
 
 The plugin only installs, and it follows the default branch: an update brings the latest merged framework.
 
-**Every clone needs its own install today.** The gates, git hooks, skills and agents travel with your repository, so CI runs without the plugin. The `.gitignore` a project receives keeps the rest out of git: the commands, the templates, the root `CLAUDE.md` and `.claude/settings.json`. In a new clone, type `/myrmion:install` on a working branch to bring back the commands and the templates; it never writes `CLAUDE.md` or `.claude/settings.json`, which SETUP owns. A cloud session starts without any of them. Issue #285 (EVOL-153) puts all of it in the project's repository.
+**Every clone needs its own install today.** The gates, git hooks, skills and agents travel with your repository, so CI runs without the plugin. The `.gitignore` a project receives keeps the rest out of git: the commands, the templates, the root `CLAUDE.md` and `.claude/settings.json`. In a new clone, type `/myrmion:install` on a working branch to bring back the commands and the templates. It also updates the framework files your repository tracks when the plugin is newer, so review the diff. It never writes `CLAUDE.md` or `.claude/settings.json`, which SETUP owns: without them the hooks that block a wrong write are not active in that clone. A cloud session starts without any of them. Issue #285 (EVOL-153) puts all of it in the project's repository.
 
 ### From a clone — to work on the framework itself
 

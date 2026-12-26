@@ -305,7 +305,7 @@ want() {   # want <label> <dir> <exit> [<line prefix that must be there> | !<pre
   done
   if [ -z "$why" ]; then ok "check: $label"; else bad "check: $label — $why: $(head -5 <<< "$out")"; fi
 }
-if ! (
+(   # a plain statement: bash ignores `set -e` in a subshell an `if` tests
   set -e
   . scripts/git-test-env.sh
   commit() { git -C "$1" add -A && git -C "$1" commit -qm x; }
@@ -323,7 +323,7 @@ m = json.load(open(sys.argv[1])); del m["framework_core"]["commands/qa.md"]; jso
 PY
   echo mine > "$W/clash/.claude/commands/qa.md"; echo x >> "$W/clash/.claude/commands/audit.md"; commit "$W/clash"
   cp -r "$W/work" "$W/broken"; echo '{' > "$W/broken/$MANIFEST"
-  cp -r "$W/work" "$W/ready"; mkdir -p "$W/ready/docs"; echo 'materialization_complete: true' > "$W/ready/docs/setup.md"; commit "$W/ready"
+  cp -r "$W/work" "$W/ready"; mkdir -p "$W/ready/docs"; printf -- '---\nmaterialization_complete: true\n---\n' > "$W/ready/docs/setup.md"; commit "$W/ready"
   # 9.100.0 sorts above 10.x as text: only a comparison of numbers reads it as older
   cp -r "$W/work" "$W/older"; sed -i 's/"framework_version": "[^"]*"/"framework_version": "9.100.0"/' "$W/older/$MANIFEST"; commit "$W/older"
   # the delivered record of a framework before EVOL-136: no sha256, no delivery on the .claude/ entries
@@ -355,10 +355,31 @@ PY
   cp -r "$W/work" "$W/hidden"; git -C "$W/hidden" config status.showUntrackedFiles no; echo x > "$W/hidden/x"
   mkdir -p "$W/same/.claude/commands"; git init -q -b main "$W/same"; cp .claude/commands/qa.md "$W/same/.claude/commands/qa.md"
   mkdir -p "$W/gitbroken"; echo 'gitdir: /nonexistent' > "$W/gitbroken/.git"
-) >"$W/log" 2>&1; then bad "check: the fixtures could not be built: $(tail -3 "$W/log")"; fi
+  # an old record and the project's newer manifest: a teammate's update was pulled. The record still proves what it delivered
+  cp -r "$W/clone" "$W/pulled"; mkdir -p "$W/pulled/.context/templates/setup" "$W/pulled/.claude/commands"
+  sed 's/"framework_version": "[^"]*"/"framework_version": "9.100.0"/' "$W/clash/$MANIFEST" > "$W/pulled/$MANIFEST"
+  echo '{"framework_version": "10.0.0"}' > "$W/pulled/docs/project_log/governance_versions.json"; commit "$W/pulled"
+  echo old > "$W/pulled/.claude/commands/audit.md"; echo mine > "$W/pulled/.claude/commands/qa.md"
+  # the reverse: a record newer than the plugin beside an older project manifest
+  cp -r "$W/newer" "$W/ahead"; mkdir -p "$W/ahead/docs/project_log"; echo '{"framework_version": "9.0.0"}' > "$W/ahead/docs/project_log/governance_versions.json"; commit "$W/ahead"
+  # a current record that names a file and does not say it delivered it
+  cp -r "$W/work" "$W/undelivered"; python3 -I - "$W/undelivered/$MANIFEST" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1])); del m["framework_core"]["commands/qa.md"]["delivery"]; json.dump(m, open(sys.argv[1], "w"))
+PY
+  echo mine > "$W/undelivered/.claude/commands/qa.md"; commit "$W/undelivered"
+  # a first install over files git holds: one committed, one with an edit git does not have
+  mkdir -p "$W/held/.claude/commands"; git init -q -b main "$W/held"; echo mine > "$W/held/.claude/commands/qa.md"; echo mine > "$W/held/.claude/commands/audit.md"
+  commit "$W/held"; echo edit >> "$W/held/.claude/commands/audit.md"
+  cp -r "$W/work" "$W/half"; mkdir -p "$W/half/docs/spec/mine"; printf -- '---\nmaterialization_complete: false\n---\nmaterialization_complete: true\n' > "$W/half/docs/setup.md"; echo x > "$W/half/docs/spec/mine/a"; commit "$W/half"
+  # a set-up project from before the project's own manifest: docs/setup.md alone says it is installed
+  git init -q -b main "$W/unversioned"; mkdir -p "$W/unversioned/docs"; cp "$W/ready/docs/setup.md" "$W/unversioned/docs/"; commit "$W/unversioned"
+  cp -r "$W/clone" "$W/lost"; rm "$W/lost/docs/setup.md"; mkdir -p "$W/lost/docs/spec/F-1"; echo x > "$W/lost/docs/spec/F-1/a"; commit "$W/lost"
+) >"$W/log" 2>&1
+[ $? -eq 0 ] || bad "check: the fixtures could not be built: $(tail -3 "$W/log")"
 want "no git repository stops"                                    "$W/plain"  1 "stop: no-git"
 want "the framework repository stops"                             .           1 "stop: framework-repository"
-want "a new project goes on and names the person's own file"      "$W/new"    0 "installed-version: none" "own: .claude/commands/setup.md" "next: init" "!stop:" "!own-spec:"
+want "a new project goes on and names the person's own file"      "$W/new"    0 "installed-version: none" "own: .claude/commands/setup.md (git cannot restore it)$" "next: init" "!stop:" "!own-spec:"
 want "a new project with its own docs/spec is asked about it"     "$W/spec"   0 "own-spec: docs/spec" "!stop:" "!own:"
 want "an installed project on main stops, with its own catalog"   "$W/from-plugin" 1 "stop: protected-branch" "!stop: framework-repository"
 want "an installed project on a working branch goes on"           "$W/work"   0 "installed-version: [0-9]" "next: init" "!stop:" "!own"
@@ -380,6 +401,13 @@ want "a detached HEAD stops"                                      "$W/detached" 
 want "untracked files stop whatever the git configuration"        "$W/hidden" 1 "stop: uncommitted"
 want "an identical file is nobody's loss"                         "$W/same"   0 "installed-version: none" "!own:"
 want "a repository git cannot read is a fault, not a missing one" "$W/gitbroken" 2 "fault:" "!stop: no-git"
+want "an old record still proves what it delivered, and no more"   "$W/pulled" 0 "installed-version: 10.0.0" "own: .claude/commands/qa.md" "!own: .claude/commands/audit.md" "!stop:"
+want "a record newer than the project's manifest decides"         "$W/ahead"  1 "installed-version: 999.0.0" "stop: older-plugin"
+want "a current record proves only what it says it delivered"     "$W/undelivered" 0 "own: .claude/commands/qa.md"
+want "a first install names tracked files, and what git lacks"    "$W/held"   0 "own: .claude/commands/qa.md$" "own: .claude/commands/audit.md (git cannot restore it)$"
+want "an unfinished set-up is not an upgrade, nor asked for specs" "$W/half"  0 "next: init" "!own-spec:" "!stop:"
+want "a set-up project with no version still refuses main"        "$W/unversioned" 1 "installed-version: unknown" "next: upgrade" "stop: protected-branch"
+want "a set-up project that lost docs/setup.md stops"             "$W/lost"   1 "stop: setup-lost" "!own-spec:"
 OUT=$(cd "$W/work/scripts" && python3 -I "$CHECK" 2>&1)
 if grep -qx "target: $(cd "$W/work" && pwd -P)" <<< "$OUT"; then ok "check: from a subfolder, with no argument, the target is the project root"; else bad "check: the target is not the project root: $(head -3 <<< "$OUT")"; fi
 # the skill runs the check first and shows the dry run before it delivers
